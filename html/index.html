@@ -1,112 +1,75 @@
 <!DOCTYPE html>
 <html lang="ru">
-<head>
-  <meta charset="UTF-8">
-  <title>3D Настольная карта</title>
-  <style>
-    body { margin: 0; overflow: hidden; }
-    canvas { display: block; }
-  </style>
-</head>
-<body>
-  <script type="importmap">
-  {
-    "imports": {
-      "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
-      "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
-    }
-  }
-  </script>
-
-  <script type="module">
-    import * as THREE from 'three';
-    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-
-    // --- Сцена ---
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x87ceeb);
-
-    // --- Камера ---
-    const camera = new THREE.PerspectiveCamera(
-      50,
-      window.innerWidth / window.innerHeight,
-      0.1,
-      1000
-    );
-    camera.position.set(10, 12, 10);
-
-    // --- Рендерер ---
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.shadowMap.enabled = true;
-    document.body.appendChild(renderer.domElement);
-
-    // --- Управление: вращение, зум, наклон как в картах ---
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.set(0, 0, 0);
-    controls.maxPolarAngle = Math.PI / 2.2;  // не даём камере уйти под землю
-    controls.minDistance = 5;
-    controls.maxDistance = 40;
-    controls.enableDamping = true;           // плавное торможение
-    controls.dampingFactor = 0.08;
-
-    // --- Свет ---
-    scene.add(new THREE.AmbientLight(0xffffff, 0.6));
-    const sun = new THREE.DirectionalLight(0xffffff, 1);
-    sun.position.set(10, 20, 10);
-    sun.castShadow = true;
-    scene.add(sun);
-
-    // --- Основание (игровая доска) ---
-    const board = new THREE.Mesh(
-      new THREE.BoxGeometry(20, 0.3, 20),
-      new THREE.MeshStandardMaterial({ color: 0x8bc34a })
-    );
-    board.receiveShadow = true;
-    scene.add(board);
-
-    // --- Простая "фишка"/здание на доске ---
-    function makePiece(x, z, color) {
-      const group = new THREE.Group();
-
-      const base = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.8, 0.8, 0.4, 32),
-        new THREE.MeshStandardMaterial({ color })
-      );
-      base.position.y = 0.5;
-      base.castShadow = true;
-      group.add(base);
-
-      const tower = new THREE.Mesh(
-        new THREE.BoxGeometry(1, 2, 1),
-        new THREE.MeshStandardMaterial({ color: 0xffffff })
-      );
-      tower.position.y = 1.7;
-      tower.castShadow = true;
-      group.add(tower);
-
-      group.position.set(x, 0, z);
-      return group;
-    }
-
-    scene.add(makePiece(0, 0, 0xff5252));
-    scene.add(makePiece(4, -3, 0x2196f3));
-    scene.add(makePiece(-5, 4, 0xffc107));
-
-    // --- Адаптив под размер окна ---
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    });
-
-    // --- Цикл рендера ---
-    function animate() {
-      requestAnimationFrame(animate);
-      controls.update();
-      renderer.render(scene, camera);
-    }
-    animate();
-  </script>
-</body>
+    <head>
+        <meta charset="UTF-8">
+        <title>Пешка v0.2.1</title>
+        <link rel="stylesheet" href="../css/style.css">
+        <script type="importmap">
+        {
+            "imports": {
+              "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+              "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+            }
+        }    
+        </script>
+    </head>
+    <body>
+        <div class="ui">
+            <div class="map"></div>
+            <div class="chat">
+                <div class="chattabs">
+                    <div>
+                        1
+                    </div>
+                    <div>
+                        2
+                    </div>
+                    <div>
+                        3
+                    </div>
+                    <div>
+                        4
+                    </div>
+                </div>
+                <div class="messagefeed">
+                    <div class="messagebox">
+                        <img class="usericon">
+                        <div class="username" id="username">Skibidy1</div>
+                        <button class="reactbtn">:</button>
+                        <div class="messagetext" name="messagetext"> Hello everyone!</div>
+                    </div>
+                    <div class="messagebox">
+                        <img class="usericon">
+                        <div class="username" id="username">Skibidy1</div>
+                        <button class="reactbtn">:</button>
+                        <div class="messagetext" name="messagetext"> Hello everyone!</div>
+                    </div>
+                    <div class="messagebox">
+                        <img class="usericon">
+                        <div class="username" id="username">Skibidy1</div>
+                        <button class="reactbtn">:</button>
+                        <div class="messagetext" name="messagetext"> Hello everyone!</div>
+                    </div>
+                    <div class="messagebox">
+                        <img class="usericon">
+                        <div class="username" id="username">Skibidy1</div>
+                        <button class="reactbtn">:</button>
+                        <div class="messagetext" name="messagetext"> Hello everyone!</div>
+                    </div>
+                    <div class="messagebox">
+                        <img class="usericon">
+                        <div class="username" id="username">Skibidy1</div>
+                        <button class="reactbtn">:</button>
+                        <div class="messagetext" name="messagetext"> Hello everyone!</div>
+                    </div>                                                                
+                </div>
+                <div class="sendmessagebox">
+                    <img class="usericon">
+                    <div class="username" id="username">Skibidyuser</div>
+                    <button class="sendbtn">></button>
+                    <textarea class="usertext" name="usertext" placeholder="печатает..."></textarea>
+                </div>
+            </div>
+        </div>
+    </body>
 </html>
