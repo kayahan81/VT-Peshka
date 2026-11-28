@@ -150,3 +150,21 @@ html, body {
 .panel td, .panel th { padding: 2px 6px; border: 1px solid #889; }
 .panel label { display: block; margin: 4px 0; }
 .usericonbox { grid-area: icon; }
+
+.login { position: fixed; inset: 0; background: #234; display: flex; align-items: center; justify-content: center; z-index: 10; }
+.login .box { background: #fff; padding: 20px; border-radius: 8px; display: flex; flex-direction: column; gap: 8px; width: 300px; }
+.toast { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); background: #333; color: #fff; padding: 6px 12px; border-radius: 6px; z-index: 20; }
+.tabpage { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.tabpage.panel { display: block; overflow: auto; padding: 8px; font-size: 14px; }
+.chatnavtabs .tabsbtns.on { background: #d3d3d3; }
+.chat .sendmessagebox { height: auto; min-height: 110px; }
+.avatar { width: 2.4rem; height: 2.4rem; border-radius: 50%; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: bold; background: #888; }
+.thumb { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+.row { display: flex; align-items: center; gap: 6px; margin: 4px 0; flex-wrap: wrap; }
+.messagebox .messagetext { white-space: pre-wrap; }
+.messagebox.roll .messagetext { font-family: monospace; background: rgba(255,255,255,.6); padding: 4px; border-radius: 4px; }
+.boardpanel { position: absolute; top: 56px; right: 8px; width: 340px; max-height: 70%; overflow: auto; background: rgba(255,255,255,.96); padding: 8px 10px; border-radius: 6px; font-size: 13px; }
+.boardpanel h4 { margin: 10px 0 4px; }
+.boardpanel table { border-collapse: collapse; }
+.boardpanel td, .boardpanel th { border: 1px solid #889; padding: 2px 6px; }
+.toolbar .hint { font-size: 12px; color: #444; }

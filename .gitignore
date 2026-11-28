@@ -1,0 +1,35 @@
+# Go: бинарники и сборка
+*.exe
+*.test
+*.out
+/bin/
+/dist/
+pawn
+pawn-server
+
+# Секреты и конфиги
+.env
+.env.*
+*.key
+*.pem
+config.local.*
+
+# Данные сессий и загрузки
+*.db
+*.sqlite
+*.sqlite3
+/data/
+/saves/
+/uploads/
+
+# Логи
+*.log
+
+# Зависимости, если появится npm
+node_modules/
+
+# IDE и ОС
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
