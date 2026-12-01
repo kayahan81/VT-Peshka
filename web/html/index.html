@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Пешка v0.3</title>
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<div class="login" id="login">
+  <div class="box">
+    <h3>Пешка</h3>
+    <input id="l-name" placeholder="Ваше имя">
+    <button id="btn-create">Создать комнату (я мастер)</button>
+    <hr>
+    <input id="l-room" placeholder="Код комнаты">
+    <input id="l-key" placeholder="Мастер-ключ (только для мастера)">
+    <button id="btn-join">Войти</button>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+<div class="ui">
+  <div class="map" id="map">
+    <canvas id="board"></canvas>
+    <div class="toolbar" id="toolbar"></div>
+    <div class="boardpanel" id="boardpanel" hidden></div>
+    <div class="boardbar" id="boardbar"></div>
+  </div>
+  <div class="chat">
+    <div class="chatnavtabs">
+      <button class="tabsbtns" title="Чат"><img class="chatnavbtnimg" src="../assets/icons/Blog-Comment-PNG-Pic.png"></button>
+      <button class="tabsbtns" title="Персонажи и токены"><img class="chatnavbtnimg" src="../assets/icons/6481605.png"></button>
+      <button class="tabsbtns" title="Музыка"><img class="chatnavbtnimg" src="../assets/icons/6463222-200.png"></button>
+    </div>
+    <div class="tabpage" id="tab-chat">
+      <div class="messagefeed"></div>
+      <div class="sendmessagebox">
+        <div class="usericonbox"><div class="avatar" id="myavatar"></div></div>
+        <div class="username" id="myname"></div>
+        <button class="sendbtn">></button>
+        <textarea class="usertext" name="usertext" placeholder="Сообщение или /roll 6d6>5"></textarea>
+      </div>
+    </div>
+    <div class="tabpage panel" id="tab-chars" hidden>
+      <h4>Новый персонаж</h4>
+      <label>Имя <input id="cname"></label>
+      <label>Картинка токена <input id="cimg" type="file" accept="image/png,image/jpeg,image/gif,image/webp"></label>
+      <label id="cownerrow">Владелец <select id="cowner"></select></label>
+      <button id="mkchar">Создать персонажа</button>
+      <div id="charlist"></div>
+    </div>
+    <div class="tabpage panel" id="tab-music" hidden>
+      <h4>Проигрыватель</h4>
+      <div id="nowplaying">—</div>
+      <div class="row"><button id="mpp">▶ Играть</button>
+        <label>Громкость (только у вас): <span id="voltext">80%</span> <input id="vol" type="range" min="0" max="1" step="0.01" value="0.8"></label></div>
+      <h4>Добавить трек</h4>
+      <label>Название <input id="tname"></label>
+      <label>Ссылка <input id="turl" placeholder="https://…/track.mp3"></label>
+      <label>или файл <input id="tfile" type="file" accept="audio/*"></label>
+      <button id="addtrack">Добавить</button>
+      <div id="tracklist"></div>
+    </div>
+  </div>
+</div>
+<script type="module" src="../js/main.js"></script>
+</body>
+</html>
