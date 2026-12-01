@@ -2,6 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Пешка v0.3</title>
 <link rel="stylesheet" href="../css/style.css">
 </head>
@@ -52,7 +53,7 @@
       <h4>Проигрыватель</h4>
       <div id="nowplaying">—</div>
       <div class="row"><button id="mpp">▶ Играть</button>
-        <label>Громкость (только у вас) <input id="vol" type="range" min="0" max="1" step="0.01" value="0"></label></div>
+        <label>Громкость (только у вас): <span id="voltext">80%</span> <input id="vol" type="range" min="0" max="1" step="0.01" value="0.8"></label></div>
       <h4>Добавить трек</h4>
       <label>Название <input id="tname"></label>
       <label>Ссылка <input id="turl" placeholder="https://…/track.mp3"></label>

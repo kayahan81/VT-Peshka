@@ -5,9 +5,32 @@ const uid = () => Math.random().toString(36).slice(2, 9);
 
 const cv = $('#board'), ctx = cv.getContext('2d');
 const fog = document.createElement('canvas'), fctx = fog.getContext('2d');
-const audio = new Audio(); audio.loop = true; audio.volume = 0;
+const cssColor = c => {
+  const s = String(c || '').trim();
+  const short = /^#([0-9a-fA-F]{3})$/.exec(s);
+  if (short) return '#' + [...short[1]].map(ch => ch + ch).join('');
+  return /^#[0-9a-fA-F]{6}$/.test(s) ? s : '#ee1111';
+};
+const readVol = () => {
+  try {
+    const n = parseFloat(localStorage.getItem('vol'));
+    if (Number.isFinite(n)) return clamp(n, 0, 1);
+  } catch { /* хранилище может быть закрыто */ }
+  return 0.8;
+};
+const writeVol = v => { try { localStorage.setItem('vol', String(v)); } catch { /* останется до перезагрузки */ } };
+const showVol = v => {
+  const input = $('#vol');
+  if (!input) return;
+  input.value = String(v);
+  const hint = $('#voltext');
+  if (hint) hint.textContent = v <= 0 ? 'выключена, звука нет' : Math.round(v * 100) + '%';
+};
+const vol0 = readVol();
+const audio = new Audio(); audio.loop = true; audio.volume = vol0;
+showVol(vol0);
 
-const S = { layer: 'map', tool: 'select', color: '#e11', width: 3, snap: false, showGrid: true, preview: false, panel: false,
+const S = { layer: 'map', tool: 'select', color: '#ee1111', width: 3, snap: false, showGrid: true, preview: false, panel: false,
   sel: null, draft: null, cur: null, drag: null, pending: null, space: false, mBoard: null, skew: 0, cams: {}, sigs: {}, t0: 0, hist: null, musicKey: null };
 let G = null, me = null, ws = null, gotHello = false, fails = 0, ses = JSON.parse(localStorage.getItem('ses') || 'null');
 const imgs = {};
@@ -17,7 +40,11 @@ const isM = () => me?.master;
 const myP = () => G.players.find(p => p.id === me.id);
 const board = () => { if (!G) return null; const id = isM() ? S.mBoard : myP()?.board; return G.boards.find(b => b.id === id) || G.boards[0]; };
 const cam = b => S.cams[b.id] ||= { x: 20, y: 60, k: .5 };
-const send = (op, d = {}) => ws?.readyState === 1 && ws.send(JSON.stringify({ op, ...d }));
+const send = (op, d = {}) => {
+  if (ws?.readyState !== 1) return false;
+  ws.send(JSON.stringify({ op, ...d }));
+  return true;
+};
 const srvNow = () => Date.now() + S.skew;
 const img = url => { if (!url) return null; if (!imgs[url]) { const i = new Image(); i.onload = draw; i.src = url; imgs[url] = i; } return imgs[url]; };
 const ownerColor = id => G.players.find(p => p.id === id)?.color || '#555';
@@ -186,7 +213,7 @@ cv.addEventListener('pointerdown', e => {
       if (distSeg(p, w.pts[i - 1], w.pts[i]) < 6 / c.k) { S.sel = { kind: 'wall', id: w.id }; S.drag = { t: 'wall', w, last: p }; draw(); return; }
     S.sel = null; S.drag = pan; draw(); return;
   }
-  if (S.tool === 'draw') { S.drag = { t: 'draw', s: { pts: [p], c: S.color, w: S.width } }; draw(); return; }
+  if (S.tool === 'draw') { S.drag = { t: 'draw', s: { pts: [p], c: cssColor(S.color), w: S.width } }; draw(); return; }
   if (S.tool === 'erase') { S.drag = { t: 'erase', done: new Set() }; erase(b, p, S.drag); draw(); return; }
   const t = S.layer === 'map' ? hitToken(b, p) : null;
   if (t) { S.sel = { kind: 'tok', id: t.id }; S.drag = canMove(t) ? { t: 'tok', o: t, dx: t.x - p[0], dy: t.y - p[1] } : pan; draw(); return; }
@@ -273,7 +300,7 @@ function renderToolbar() {
   t.append(sep(), btn('Выбор', S.tool === 'select', () => setTool('select'), 'Двигать пешки и пометки, Delete — удалить'));
   if (S.layer === 'walls') t.append(btn('Новая стена', S.tool === 'wall', () => setTool('wall')), el('span', { className: 'hint', textContent: 'клики — вершины, Enter/двойной клик — готово' }));
   else t.append(btn('Кисть', S.tool === 'draw', () => setTool('draw')), btn('Ластик', S.tool === 'erase', () => setTool('erase')),
-    el('input', { type: 'color', value: S.color, oninput: e => S.color = e.target.value }),
+    el('input', { type: 'color', value: cssColor(S.color), oninput: e => S.color = cssColor(e.target.value) }),
     el('input', { type: 'range', min: 1, max: 40, value: S.width, oninput: e => S.width = +e.target.value }));
   t.append(sep(), el('span', { textContent: me.name + (isM() ? ' (мастер)' : '') }), btn('Выйти', false, logout));
 }
@@ -394,7 +421,10 @@ function renderMusic() {
   });
 }
 $('#mpp').onclick = () => G.music.playing ? send('music.pause') : send('music.play', { id: '' });
-$('#vol').oninput = e => audio.volume = +e.target.value;
+$('#vol').oninput = e => {
+  const v = clamp(+e.target.value, 0, 1);
+  audio.volume = v; writeVol(v); showVol(v);
+};
 $('#addtrack').onclick = async () => {
   const name = $('#tname').value.trim(), url = $('#turl').value.trim(), f = $('#tfile').files[0];
   if (!name || (!url && !f)) return toast('Нужны название и ссылка или файл');
@@ -405,6 +435,7 @@ $('#addtrack').onclick = async () => {
 // ---------- чат ----------
 const feed = $('.messagefeed');
 function addMsg(m) {
+  const stick = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 64;
   const pl = G.players.find(p => p.id === m.author);
   const av = el('div', { className: 'avatar', textContent: (m.name[0] || '?').toUpperCase() }); av.style.background = pl ? pl.color : '#b8860b';
   const box = el('div', { className: 'messagebox' + (m.roll ? ' roll' : '') },
@@ -412,11 +443,14 @@ function addMsg(m) {
     el('div', { className: 'username', textContent: `${m.name} · ${new Date(m.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` }),
     ...((isM() || m.author === me.id) ? [el('button', { className: 'reactbtn', textContent: '✕', title: 'Удалить сообщение', onclick: () => send('chat.del', { n: m.id }) })] : []),
     el('div', { className: 'messagetext', textContent: m.text }));
-  box.dataset.id = m.id; feed.append(box); feed.scrollTop = feed.scrollHeight;
+  box.dataset.id = m.id; feed.append(box);
+  if (stick) feed.scrollTop = feed.scrollHeight;
 }
 function say() {
   const ta = $('.usertext'), text = ta.value.trim(); if (!text) return;
-  send('chat', { text }); ta.value = '';
+  if (new TextEncoder().encode(text).length > 2000) return toast('Сообщение длиннее 2000 байт — сократите текст');
+  if (!send('chat', { text })) return toast('Нет соединения, текст сохранён в поле');
+  ta.value = '';
 }
 $('.sendbtn').onclick = say;
 $('.usertext').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); say(); } });

@@ -615,7 +615,11 @@ func rollDice(s string) (string, string) {
 
 func (r *Room) chat(cl *Client, text string) {
 	text = strings.TrimSpace(text)
-	if text == "" || len(text) > 2000 {
+	if text == "" {
+		return
+	}
+	if len(text) > 2000 {
+		cl.push(map[string]any{"t": "err", "e": "Сообщение длиннее 2000 байт — сократите текст"})
 		return
 	}
 	roll := false
