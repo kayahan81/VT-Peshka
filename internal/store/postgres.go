@@ -200,11 +200,30 @@ func (s *Store) SaveState(ctx context.Context, id string, state []byte) error {
 	return nil
 }
 
-func (s *Store) AddMember(ctx context.Context, token, roomID, userID, name string, master bool) error {
-	_, err := s.pool.Exec(ctx,
+// AddMember записывает участника. Для игрока state — новый JSON стола:
+// строка в members и снимок комнаты меняются в одной транзакции.
+// У мастера state равен nil: в столе его нет, хватает одной вставки.
+func (s *Store) AddMember(ctx context.Context, token, roomID, userID, name string, master bool, state []byte) error {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	if _, err := tx.Exec(ctx,
 		`INSERT INTO members(token, room_id, user_id, name, master) VALUES ($1, $2, $3, $4, $5)`,
-		token, roomID, userID, name, master)
-	return mapErr(err)
+		token, roomID, userID, name, master); err != nil {
+		return mapErr(err)
+	}
+	if state != nil {
+		tag, err := tx.Exec(ctx, `UPDATE rooms SET state=$2::jsonb, updated_at=now() WHERE id=$1`, roomID, string(state))
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() == 0 {
+			return ErrNotFound
+		}
+	}
+	return tx.Commit(ctx)
 }
 
 func (s *Store) AddMessage(ctx context.Context, roomID, author, name, text string, roll bool) (Message, error) {

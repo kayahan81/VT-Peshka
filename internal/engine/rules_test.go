@@ -90,22 +90,38 @@ func TestViewHidesMasterLayerHiddenTokensAndOtherBoards(t *testing.T) {
 	}
 }
 
-func TestDeleteBoardMovesPlayers(t *testing.T) {
+func TestDeleteBoardDoesNotOpenSecret(t *testing.T) {
 	st := NewState()
-	first := st.Boards[0].ID
-	if !Apply(&st, Member{ID: "gm", Master: true}, Msg{Op: "board.add", Name: "Две"}) {
+	open := st.Boards[0].ID
+	st.Boards[0].Name = "Доска 1"
+	if !Apply(&st, Member{ID: "gm", Master: true}, Msg{Op: "board.add", Name: "Секрет"}) {
 		t.Fatal("add")
 	}
-	second := st.Boards[1].ID
-	st.Players = []Player{{ID: "p1", Name: "Аня", Board: second, Allowed: []string{second}}}
-	if !Apply(&st, Member{ID: "gm", Master: true}, Msg{Op: "board.del", Board: second}) {
+	secretID := st.Boards[1].ID
+	st.Boards[1].Notes = []Stroke{{ID: "hid", Pts: []Pt{{1, 1}}, C: "#abcdef", W: 2, By: "gm"}}
+	st.Players = []Player{{ID: "p1", Name: "Аня", Board: open, Allowed: []string{open}}}
+	if !Apply(&st, Member{ID: "gm", Master: true}, Msg{Op: "board.del", Board: open}) {
 		t.Fatal("del")
 	}
-	if len(st.Boards) != 1 || st.Players[0].Board != first || st.Players[0].Allowed[0] != first {
-		t.Fatalf("%+v %+v", st.Boards, st.Players)
+	p := st.Players[0]
+	if p.Board != "" || len(p.Allowed) != 0 {
+		t.Fatalf("игрока перенесло на чужую доску: %+v", p)
 	}
-	if Apply(&st, Member{ID: "gm", Master: true}, Msg{Op: "board.del", Board: first}) {
-		t.Fatal("deleted the last board")
+	raw, _ := json.Marshal(View(st, Member{ID: "p1", Name: "Аня"}))
+	if strings.Contains(string(raw), "#abcdef") || strings.Contains(string(raw), secretID) {
+		t.Fatalf("секрет виден: %s", raw)
+	}
+
+	st.Players[0].Allowed = []string{secretID}
+	st.Players[0].Board = secretID
+	extra := NewBoard("Ещё")
+	st.Boards = append(st.Boards, extra)
+	st.Players[0].Allowed = append(st.Players[0].Allowed, extra.ID)
+	if !Apply(&st, Member{ID: "gm", Master: true}, Msg{Op: "board.del", Board: secretID}) {
+		t.Fatal("del allowed")
+	}
+	if st.Players[0].Board != extra.ID || len(st.Players[0].Allowed) != 1 {
+		t.Fatalf("не остался на разрешённой доске: %+v", st.Players[0])
 	}
 }
 
@@ -141,5 +157,18 @@ func TestTokenStaysInsideBoard(t *testing.T) {
 	tok := st.Boards[0].Tokens[0]
 	if tok.X != 0 || tok.Y != float64(st.Boards[0].H) {
 		t.Fatalf("%+v", tok)
+	}
+}
+
+func TestChatBodyLimit(t *testing.T) {
+	text, errText := chatBody(strings.Repeat("а", 1000))
+	if errText != "" || len(text) != 2000 {
+		t.Fatalf("граница 2000 байт: %d %q", len(text), errText)
+	}
+	if _, errText = chatBody(strings.Repeat("а", 1001)); errText == "" {
+		t.Fatal("кириллица длиннее 2000 байт принята без ошибки")
+	}
+	if text, errText = chatBody("  привет "); errText != "" || text != "привет" {
+		t.Fatalf("%q %q", text, errText)
 	}
 }

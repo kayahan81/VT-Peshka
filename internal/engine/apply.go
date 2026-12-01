@@ -148,15 +148,20 @@ func deleteBoard(st *State, actor Member, msg Msg) bool {
 	}
 	id := b.ID
 	st.Boards = slices.DeleteFunc(st.Boards, func(x Board) bool { return x.ID == id })
-	first := st.Boards[0].ID
 	for i := range st.Players {
 		p := &st.Players[i]
 		p.Allowed = slices.DeleteFunc(p.Allowed, func(x string) bool { return x == id })
-		if len(p.Allowed) == 0 {
-			p.Allowed = []string{first}
+		if p.Allowed == nil {
+			p.Allowed = []string{}
 		}
-		if p.Board == id {
+		if p.Board != id {
+			continue
+		}
+		// Не подставлять первую оставшуюся доску: она может быть секретной.
+		if len(p.Allowed) > 0 {
 			p.Board = p.Allowed[0]
+		} else {
+			p.Board = ""
 		}
 	}
 	return true

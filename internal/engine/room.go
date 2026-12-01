@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log"
+	"strings"
 	"sync"
 	"time"
 
@@ -238,8 +239,17 @@ func (r *Room) join(ctx context.Context, name, key string) (string, bool, error)
 		r.st.Players = append(r.st.Players, p)
 		m.ID = p.ID
 	}
+	var state []byte
+	if !m.Master {
+		raw, err := json.Marshal(r.st)
+		if err != nil {
+			r.st.Players = r.st.Players[:len(r.st.Players)-1]
+			return "", false, err
+		}
+		state = raw
+	}
 	token := newID(16)
-	if err := r.db.AddMember(ctx, token, r.ID, m.ID, m.Name, m.Master); err != nil {
+	if err := r.db.AddMember(ctx, token, r.ID, m.ID, m.Name, m.Master, state); err != nil {
 		if !m.Master {
 			r.st.Players = r.st.Players[:len(r.st.Players)-1]
 		}
@@ -247,10 +257,7 @@ func (r *Room) join(ctx context.Context, name, key string) (string, bool, error)
 	}
 	r.members[token] = m
 	if !m.Master {
-		r.dirty = true
-		if r.persist() {
-			r.dirty = false
-		}
+		r.dirty = false
 		r.broadcastState()
 	}
 	return token, m.Master, nil
@@ -292,9 +299,24 @@ func (r *Room) handle(c *Client, msg Msg) {
 	}
 }
 
+func chatBody(text string) (string, string) {
+	text = strings.TrimSpace(text)
+	if text == "" {
+		return "", ""
+	}
+	if len(text) > 2000 {
+		return "", "Сообщение длиннее 2000 байт. Сократите текст и отправьте снова."
+	}
+	return text, ""
+}
+
 func (r *Room) say(c *Client, text string) {
-	text = clip(text, 4000)
-	if text == "" || len(text) > 2000 {
+	var errText string
+	text, errText = chatBody(text)
+	if text == "" {
+		if errText != "" {
+			c.push(marshal(errMsg{T: "err", E: errText}))
+		}
 		return
 	}
 	roll := false
@@ -311,6 +333,7 @@ func (r *Room) say(c *Client, text string) {
 	saved, err := r.db.AddMessage(ctx, r.ID, c.member.ID, c.member.Name, text, roll)
 	if err != nil {
 		log.Printf("комната %s: чат: %v", r.ID, err)
+		c.push(marshal(errMsg{T: "err", E: "Не удалось записать сообщение в базу. Повторите отправку."}))
 		return
 	}
 	r.broadcast(marshal(chatWire{T: "chat", M: toOne(saved)}))
